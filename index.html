@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detector Box</title>
+<style>
+  :root {
+    --red: #ff2a1a;
+    --green: #2dff4e;
+    --amber: #ffb000;
+    --off: #2a2420;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 30%, #3a352f 0%, #191614 70%);
+    font-family: "Courier New", Courier, monospace;
+    color: #d8cfbd;
+    padding: 12px;
+  }
+
+  .bench {
+    display: flex; flex-wrap: nowrap;
+    align-items: flex-end; justify-content: center;
+    gap: 22px;
+  }
+  .detector { display: flex; flex-direction: column; align-items: center; }
+
+  /* ---------- dome light ---------- */
+  .dome-wrap { position: relative; width: 120px; height: 86px; z-index: 2; }
+  .dome {
+    position: absolute; left: 10px; bottom: 10px;
+    width: 100px; height: 76px;
+    border-radius: 50px 50px 8px 8px / 60px 60px 8px 8px;
+    background:
+      radial-gradient(ellipse at 32% 28%, rgba(255,255,255,.55) 0 8%, transparent 26%),
+      radial-gradient(ellipse at 50% 80%, #3b3531 0%, #1c1917 80%);
+    border: 2px solid #0e0c0b;
+  }
+  .dome.red {
+    background:
+      radial-gradient(ellipse at 32% 28%, rgba(255,255,255,.85) 0 8%, transparent 28%),
+      radial-gradient(ellipse at 50% 70%, #ffd0c8 0%, var(--red) 35%, #8e0d04 100%);
+    box-shadow: 0 0 30px 10px rgba(255,42,26,.75), 0 0 90px 30px rgba(255,42,26,.35);
+  }
+  .dome.green {
+    background:
+      radial-gradient(ellipse at 32% 28%, rgba(255,255,255,.85) 0 8%, transparent 28%),
+      radial-gradient(ellipse at 50% 70%, #dcffe0 0%, var(--green) 35%, #0a7a1e 100%);
+    box-shadow: 0 0 30px 10px rgba(45,255,78,.75), 0 0 90px 30px rgba(45,255,78,.35);
+  }
+  .dome-base {
+    position: absolute; left: 0; bottom: 0;
+    width: 120px; height: 14px;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(#b9b4a8, #6d695f 60%, #4a473f);
+    border: 2px solid #0e0c0b; border-bottom: none;
+  }
+
+  /* ---------- boxes ---------- */
+  .box {
+    position: relative;
+    width: 330px;
+    padding: 24px 22px 26px;
+    border-radius: 10px;
+    border: 2px solid #0e0c0b;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+      linear-gradient(#7d8a78, #5d6959 55%, #4b5648);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.25),
+      inset 0 -6px 12px rgba(0,0,0,.35),
+      0 24px 40px rgba(0,0,0,.6);
+  }
+  .box.reporter {
+    width: 190px;
+    padding: 22px 16px 22px;
+    margin-bottom: 18px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+      linear-gradient(#8a8272, #6b6456 55%, #575145);
+  }
+  .screw {
+    position: absolute; width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ddd, #666 70%);
+    border: 1px solid #222;
+  }
+  .screw::after {
+    content: ""; position: absolute; left: 1px; right: 1px; top: 4px; height: 2px;
+    background: #222; transform: rotate(var(--r, 30deg));
+  }
+  .screw.tl { top: 8px; left: 8px; --r: 20deg; }
+  .screw.tr { top: 8px; right: 8px; --r: 75deg; }
+  .screw.bl { bottom: 8px; left: 8px; --r: 130deg; }
+  .screw.br { bottom: 8px; right: 8px; --r: 50deg; }
+
+  .plate {
+    margin: 0 auto 18px;
+    width: fit-content;
+    padding: 5px 14px;
+    font-size: 13px; letter-spacing: 4px; font-weight: bold;
+    color: #1b1a17;
+    background: linear-gradient(#d9d2bd, #a9a28d);
+    border: 1px solid #2a2823; border-radius: 2px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.3);
+  }
+  .reporter .plate { font-size: 11px; letter-spacing: 2px; }
+
+  .panel {
+    background: #171512;
+    border: 2px solid #0a0908;
+    border-radius: 6px;
+    padding: 8px 12px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.2);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 30px 22px 1fr 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+  }
+  .row + .row { border-top: 1px solid #2c2925; }
+  .head { font-size: 10px; letter-spacing: 2px; color: #8b8372; padding: 4px 0 6px; }
+  .head span:nth-child(n+3) { text-align: right; }
+  .head .g { color: #5fae6a; } .head .r { color: #c0665e; }
+
+  .lamp {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #5a4a30, var(--off) 70%);
+    border: 3px solid #8d887b;
+    box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(0,0,0,.8);
+  }
+  .row.active .lamp, .lamp.lit {
+    background: radial-gradient(circle at 35% 30%, #fff6d8, var(--amber) 55%, #9a5a00);
+    box-shadow: 0 0 0 1px #000, 0 0 14px 4px rgba(255,176,0,.75);
+  }
+  .num { font-size: 20px; font-weight: bold; color: #6f695c; text-align: center; }
+  .row.active .num { color: var(--amber); text-shadow: 0 0 6px rgba(255,176,0,.6); }
+
+  .count {
+    font-size: 21px; font-weight: bold; text-align: right;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 7px;
+    background: #0b0a09; border: 1px solid #000; border-radius: 3px;
+  }
+  .count.g { color: var(--green); text-shadow: 0 0 6px rgba(45,255,78,.6); }
+  .count.r { color: var(--red);   text-shadow: 0 0 6px rgba(255,42,26,.6); }
+  .count.a { color: var(--amber); text-shadow: 0 0 6px rgba(255,176,0,.6); }
+
+  /* ---------- reporter ---------- */
+  .rrow {
+    display: grid; grid-template-columns: 24px 1fr auto;
+    align-items: center; gap: 8px;
+    padding: 8px 0;
+    font-size: 11px; letter-spacing: 2px; color: #8b8372;
+  }
+  .rrow + .rrow { border-top: 1px solid #2c2925; }
+  .rrow .count { min-width: 62px; font-size: 19px; }
+  .rrow.pct { grid-template-columns: 1fr auto; }
+  #rigs { display: flex; flex-direction: column; gap: 18px; width: max-content; }
+
+  /* ---------- rigs ---------- */
+  .rig { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .rig + .rig { padding-top: 16px; border-top: 1px dashed #4a443c; }
+  .rig-label { font-size: 12px; letter-spacing: 4px; color: #8b8372; }
+  .middle { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .middle .box.reporter { margin-bottom: 0; }
+  .sub { font-size: 9px; letter-spacing: 2px; color: #6f695c; padding: 8px 0 2px; border-top: 1px solid #2c2925; }
+  .rrow.pct { padding: 5px 0; }
+  .rrow.pct + .rrow.pct { border-top: none; }
+  .box.source { width: 190px; padding: 16px 16px 14px; margin: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+      linear-gradient(#6f7f8c, #55636e 55%, #444f58); }
+  .source .plate { font-size: 11px; letter-spacing: 3px; margin-bottom: 12px; }
+  .emit { display: flex; align-items: center; justify-content: center; gap: 12px;
+    font-size: 16px; color: #2a2f33; }
+  .emit.lit { color: #dff3ff; text-shadow: 0 0 8px rgba(160,220,255,.9); }
+  .emit.lit .lamp {
+    background: radial-gradient(circle at 35% 30%, #fff, #a8dcff 55%, #2b6f9a);
+    box-shadow: 0 0 0 1px #000, 0 0 14px 4px rgba(140,210,255,.8); }
+
+  /* ---------- controls ---------- */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+  .plate.maker { margin: 0 0 0 10px; font-size: 11px; letter-spacing: 2px; }
+  .plate.maker span { letter-spacing: 0; font-weight: normal; margin-left: 8px; user-select: all; }
+  button {
+    font: inherit; font-size: 12px; letter-spacing: 2px; font-weight: bold;
+    color: #1b1a17; cursor: pointer;
+    padding: 9px 18px;
+    background: linear-gradient(#d9d2bd, #a39c88);
+    border: 2px solid #0e0c0b; border-radius: 4px;
+    box-shadow: 0 3px 0 #0e0c0b;
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e0c0b; }
+  button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<template id="detector-tpl">
+  <div class="detector">
+    <div class="dome-wrap">
+      <div class="dome"></div>
+      <div class="dome-base"></div>
+    </div>
+    <div class="box">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+      <div class="plate"></div>
+      <div class="panel">
+        <div class="row head">
+          <span></span><span>SET</span><span class="g">GREEN</span><span class="r">RED</span>
+        </div>
+        <div class="row" data-setting="0"><div class="lamp"></div><div class="num">1</div><div class="count g">0</div><div class="count r">0</div></div>
+        <div class="row" data-setting="1"><div class="lamp"></div><div class="num">2</div><div class="count g">0</div><div class="count r">0</div></div>
+        <div class="row" data-setting="2"><div class="lamp"></div><div class="num">3</div><div class="count g">0</div><div class="count r">0</div></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="reporter-tpl">
+  <div class="box reporter">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <div class="plate">COINCIDENCE</div>
+    <div class="panel">
+      <div class="rrow"><div class="lamp" data-k="lampSame"></div><span>SAME</span><div class="count a" data-k="nSame">0</div></div>
+      <div class="rrow"><div class="lamp" data-k="lampDiff"></div><span>DIFF</span><div class="count a" data-k="nDiff">0</div></div>
+      <div class="sub">% SAME</div>
+      <div class="rrow pct"><span>ALL</span><div class="count a" data-k="pAll">--</div></div>
+      <div class="rrow pct"><span>SET =</span><div class="count a" data-k="pEq">--</div></div>
+      <div class="rrow pct"><span>SET &ne;</span><div class="count a" data-k="pNe">--</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="source-tpl">
+  <div class="box source">
+    <div class="plate">SOURCE</div>
+    <div class="emit"><span>&#9664;</span><div class="lamp"></div><span>&#9654;</span></div>
+  </div>
+</template>
+
+<div id="rigs"></div>
+
+<div class="controls">
+  <button id="toggle">PAUSE</button>
+  <button id="reset">RESET</button>
+  <div class="plate maker">by Keith Allpress <span>keith@nzjcd.org</span></div>
+</div>
+
+<script>
+// ---- tunables -------------------------------------------------
+const FLASH_MIN_MS = 120;          // gap between runs is random in
+const FLASH_MAX_MS = 320;          //   this range (~3-8 runs/second)
+const FLASH_ON_MS  = 70;           // how long the domes stay lit
+const EMIT_MS      = 80;           // source pulse -> detection delay
+// ---------------------------------------------------------------
+
+const coin = (p = 0.5) => Math.random() < p;
+const tpl = id => document.getElementById(id).content.firstElementChild.cloneNode(true);
+
+// ---- outcome rules: (settingA, settingB) -> [colourA, colourB] ----
+// No source: each box flips its own coin. Nothing is shared.
+function independent() {
+  return [coin() ? 'g' : 'r', coin() ? 'g' : 'r'];
+}
+// Source (entangled pair, Mermin's device): A is 50/50; B matches A
+// always when the settings are equal, and 1/4 of the time otherwise
+// (cos^2 of half the 120 degrees between axes). Note this needs BOTH
+// settings - it cannot be split into one function per box.
+function entangled(sa, sb) {
+  const a = coin() ? 'g' : 'r';
+  const match = sa === sb ? true : coin(0.25);
+  return [a, match ? a : (a === 'g' ? 'r' : 'g')];
+}
+
+// Classical source (local hidden variables): the source gives BOTH
+// particles the same instruction set - a colour for each setting - and
+// each box just looks up its own setting. Fully local. Only the six
+// mixed sets are used, which is the closest this scheme can get to the
+// quantum figures (5/9 same overall; using rrr/ggg only raises it).
+const MIXED_SETS = ['rrg', 'rgr', 'grr', 'ggr', 'grg', 'rgg'];
+function instructed(sa, sb) {
+  const set = MIXED_SETS[Math.floor(Math.random() * MIXED_SETS.length)];
+  return [set[sa], set[sb]];
+}
+
+function makeDetector(name) {
+  const el = tpl('detector-tpl');
+  el.querySelector('.plate').textContent = 'DETECTOR ' + name;
+  const dome = el.querySelector('.dome');
+  const rows = [...el.querySelectorAll('.row[data-setting]')];
+  const cells = rows.map(r => ({ g: r.querySelector('.g'), r: r.querySelector('.r') }));
+  const counts = rows.map(() => ({ g: 0, r: 0 }));
+  const d = {
+    el, setting: 0,
+    showSetting() { rows.forEach((r, i) => r.classList.toggle('active', i === d.setting)); },
+    flash(colour) {
+      counts[d.setting][colour]++;
+      cells[d.setting][colour].textContent = counts[d.setting][colour];
+      dome.className = 'dome ' + (colour === 'g' ? 'green' : 'red');
+    },
+    dark() { dome.className = 'dome'; },
+    // Each box picks its own setting at random, fresh for every run.
+    pick() { d.setting = Math.floor(Math.random() * rows.length); d.showSetting(); },
+    reset() {
+      counts.forEach((c, i) => { c.g = c.r = 0; cells[i].g.textContent = cells[i].r.textContent = 0; });
+    }
+  };
+  d.showSetting();
+  return d;
+}
+
+// Reporter: sees the two colours, and whether the two settings were equal.
+function makeReporter() {
+  const el = tpl('reporter-tpl');
+  const k = {};
+  el.querySelectorAll('[data-k]').forEach(n => k[n.dataset.k] = n);
+  let st;
+  const pc = (s, n) => n ? (100 * s / n).toFixed(1) : '--';
+  const r = {
+    el,
+    render() {
+      k.nSame.textContent = st.same;
+      k.nDiff.textContent = st.n - st.same;
+      k.pAll.textContent = pc(st.same, st.n);
+      k.pEq.textContent  = pc(st.eqSame, st.eqN);
+      k.pNe.textContent  = pc(st.same - st.eqSame, st.n - st.eqN);
+    },
+    report(a, b, equalSettings) {
+      const isSame = a === b;
+      st.n++; if (isSame) st.same++;
+      if (equalSettings) { st.eqN++; if (isSame) st.eqSame++; }
+      k.lampSame.classList.toggle('lit', isSame);
+      k.lampDiff.classList.toggle('lit', !isSame);
+      r.render();
+    },
+    dark() { k.lampSame.classList.remove('lit'); k.lampDiff.classList.remove('lit'); },
+    reset() { st = { n: 0, same: 0, eqN: 0, eqSame: 0 }; r.render(); }
+  };
+  r.reset();
+  return r;
+}
+
+function makeRig({ label, decide, hasSource }) {
+  const el = document.createElement('section');
+  el.className = 'rig';
+  el.innerHTML = '<div class="rig-label"></div><div class="bench"><div class="middle"></div></div>';
+  el.querySelector('.rig-label').textContent = label;
+  const middle = el.querySelector('.middle');
+
+  const A = makeDetector('A');
+  const B = makeDetector('B');
+  const reporter = makeReporter();
+  middle.before(A.el); middle.after(B.el);
+  middle.append(reporter.el);
+
+  let emit = null;
+  if (hasSource) {
+    const src = tpl('source-tpl');
+    emit = src.querySelector('.emit');
+    middle.append(src);
+  }
+  const emitDelay = hasSource ? EMIT_MS : 0;
+
+  let runTimer, emitTimer, offTimer;
+  const allDark = () => { A.dark(); B.dark(); reporter.dark(); };
+
+  function detect() {
+    if (emit) emit.classList.remove('lit');
+    // Settings are chosen only now - after the source (if any) has fired.
+    A.pick(); B.pick();
+    const [a, b] = decide(A.setting, B.setting);
+    A.flash(a); B.flash(b);
+    reporter.report(a, b, A.setting === B.setting);
+    clearTimeout(offTimer);
+    offTimer = setTimeout(allDark, FLASH_ON_MS);
+    const gap = FLASH_MIN_MS + Math.random() * (FLASH_MAX_MS - FLASH_MIN_MS);
+    runTimer = setTimeout(run, gap - emitDelay);
+  }
+  function run() {
+    if (!emit) return detect();
+    emit.classList.add('lit');
+    emitTimer = setTimeout(detect, emitDelay);
+  }
+
+  return {
+    el,
+    start() { run(); },
+    stop() {
+      clearTimeout(runTimer); clearTimeout(emitTimer); clearTimeout(offTimer);
+      allDark();
+      if (emit) emit.classList.remove('lit');
+    },
+    reset() { A.reset(); B.reset(); reporter.reset(); }
+  };
+}
+
+const rigs = [
+  makeRig({ label: 'NO SOURCE',   decide: independent, hasSource: false }),
+  makeRig({ label: 'QUANTUM SOURCE', decide: entangled, hasSource: true }),
+  makeRig({ label: 'CLASSICAL SOURCE - INSTRUCTION SETS', decide: instructed, hasSource: true }),
+];
+rigs.forEach(r => document.getElementById('rigs').append(r.el));
+
+let running = false;
+const toggle = document.getElementById('toggle');
+function setRunning(on) {
+  if (on === running) return;
+  running = on;
+  rigs.forEach(r => on ? r.start() : r.stop());
+  toggle.textContent = on ? 'PAUSE' : 'RUN';
+}
+toggle.addEventListener('click', () => setRunning(!running));
+document.getElementById('reset').addEventListener('click', () => rigs.forEach(r => r.reset()));
+
+// ---- scale the whole bench to fit the window -------------------
+const rigsEl = document.getElementById('rigs');
+const controlsEl = document.querySelector('.controls');
+function fit() {
+  rigsEl.style.zoom = 1;
+  const availW = window.innerWidth - 24;
+  const availH = window.innerHeight - controlsEl.offsetHeight - 24 - 14;
+  const z = Math.min(1, availW / rigsEl.offsetWidth, availH / rigsEl.offsetHeight);
+  rigsEl.style.zoom = Math.max(0.3, z);
+}
+window.addEventListener('resize', fit);
+fit();
+
+setRunning(true);
+</script>
+</body>
+</html>
